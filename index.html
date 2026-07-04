@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake Bill MB - ZaloPay</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family: 'Roboto', Arial, sans-serif; }
+        body {
+            background: #eef1f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 20px;
+            min-height: 100vh;
+        }
+        .controls {
+            background: #fff;
+            border-radius: 20px;
+            padding: 20px 24px;
+            max-width: 500px;
+            width: 100%;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .controls label {
+            display: block;
+            font-weight: 600;
+            margin: 10px 0 4px;
+            font-size: 14px;
+            color: #222;
+        }
+        .controls input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #ccc;
+            border-radius: 12px;
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 28px;
+            background: #0a2a5e;
+            color: #fff;
+            border: none;
+            border-radius: 40px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 12px;
+            font-size: 16px;
+        }
+        .btn:active { transform: scale(0.95); }
+        .btn-download { background: #d4a017; }
+        #bill-container {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px 20px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+            border: 1px solid #ddd;
+        }
+        /* Template bill */
+        .bill {
+            font-family: 'Roboto', Arial, sans-serif;
+            color: #1a1a2e;
+        }
+        .bill .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #f0f2f5;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+        .bill .header .bank-name {
+            font-size: 22px;
+            font-weight: 700;
+            color: #d4a017;
+        }
+        .bill .header .logo {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0a2a5e;
+            background: #eef1f5;
+            padding: 4px 14px;
+            border-radius: 20px;
+        }
+        .bill .title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #0a2a5e;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .bill .amount {
+            font-size: 32px;
+            font-weight: 700;
+            text-align: center;
+            color: #d4a017;
+            margin: 12px 0;
+        }
+        .bill .amount small {
+            font-size: 18px;
+            font-weight: 400;
+            color: #888;
+        }
+        .bill .info {
+            background: #f8f9fc;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 16px 0;
+            border-left: 4px solid #d4a017;
+        }
+        .bill .info .row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            font-size: 14px;
+            border-bottom: 1px solid #eef1f5;
+        }
+        .bill .info .row:last-child { border-bottom: none; }
+        .bill .info .label { color: #777; }
+        .bill .info .value { font-weight: 600; color: #222; }
+        .bill .footer {
+            text-align: center;
+            font-size: 12px;
+            color: #aaa;
+            border-top: 1px solid #eee;
+            padding-top: 14px;
+            margin-top: 12px;
+        }
+        .bill .footer .confirm {
+            color: #0a2a5e;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a2a4a;
+            color: #ffd700;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.4s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <h3 style="margin-bottom:8px;">✏️ Chỉnh sửa bill</h3>
+        <label>Số tiền (VND)</label>
+        <input type="number" id="amountInput" value="50000">
+        <label>Thời gian</label>
+        <input type="text" id="timeInput" value="12:57 - 29/06/2026">
+        <label>Người nhận</label>
+        <input type="text" id="receiverInput" value="ZALOPAY_VU HONG QUAN">
+        <label>Ngân hàng / Ví</label>
+        <input type="text" id="bankInput" value="BVBank - Ngân hàng TMCP Bản Việt">
+        <label>Mã giao dịch</label>
+        <input type="text" id="refInput" value="99ZP26175M47916981">
+        <label>Nội dung</label>
+        <input type="text" id="contentInput" value="Dong Thi Lan chuyên tiên">
+        <button class="btn" id="updateBtn">🔄 Cập nhật bill</button>
+        <button class="btn btn-download" id="downloadBtn">📥 Tải ảnh PNG</button>
+    </div>
+
+    <div id="bill-container">
+        <div class="bill" id="bill">
+            <div class="header">
+                <span class="bank-name">🏦 MB</span>
+                <span class="logo">ZaloPay</span>
+            </div>
+            <div class="title">Chuyển tiền thành công</div>
+            <div class="amount" id="displayAmount">50,000 <small>VND</small></div>
+            <div style="text-align:center; color:#888; font-size:14px;" id="displayTime">12:57 - 29/06/2026</div>
+            <div class="info">
+                <div class="row"><span class="label">📌 Người nhận</span><span class="value" id="displayReceiver">ZALOPAY_VU HONG QUAN</span></div>
+                <div class="row"><span class="label">🏛️ Ngân hàng</span><span class="value" id="displayBank">BVBank - Ngân hàng TMCP Bản Việt</span></div>
+                <div class="row"><span class="label">🔢 Mã GD</span><span class="value" id="displayRef">99ZP26175M47916981</span></div>
+                <div class="row"><span class="label">📝 Nội dung</span><span class="value" id="displayContent">Dong Thi Lan chuyên tiên</span></div>
+            </div>
+            <div class="footer">
+                <div class="confirm">✔️ Giao dịch được xác nhận bởi MB.</div>
+                <div style="font-size:11px; margin-top:4px;">Vui lòng không chỉnh sửa hình ảnh này.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js">
+    </script>
+    <script>
+        (function() {
+            const toast = document.getElementById('toast');
+
+            function showToast(msg) {
+                toast.textContent = msg;
+                toast.classList.add('show');
+                clearTimeout(toast._timer);
+                toast._timer = setTimeout(() => toast.classList.remove('show'), 3000);
+            }
+
+            // Các input
+            const amountInput = document.getElementById('amountInput');
+            const timeInput = document.getElementById('timeInput');
+            const receiverInput = document.getElementById('receiverInput');
+            const bankInput = document.getElementById('bankInput');
+            const refInput = document.getElementById('refInput');
+            const contentInput = document.getElementById('contentInput');
+
+            // Các display
+            const displayAmount = document.getElementById('displayAmount');
+            const displayTime = document.getElementById('displayTime');
+            const displayReceiver = document.getElementById('displayReceiver');
+            const displayBank = document.getElementById('displayBank');
+            const displayRef = document.getElementById('displayRef');
+            const displayContent = document.getElementById('displayContent');
+
+            function formatNumber(num) {
+                return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            }
+
+            function updateBill() {
+                const amount = parseInt(amountInput.value) || 0;
+                displayAmount.innerHTML = formatNumber(amount) + ' <small>VND</small>';
+                displayTime.textContent = timeInput.value || '12:57 - 29/06/2026';
+                displayReceiver.textContent = receiverInput.value || 'ZALOPAY_VU HONG QUAN';
+                displayBank.textContent = bankInput.value || 'BVBank - Ngân hàng TMCP Bản Việt';
+                displayRef.textContent = refInput.value || '99ZP26175M47916981';
+                displayContent.textContent = contentInput.value || 'Dong Thi Lan chuyên tiên';
+                showToast('✅ Đã cập nhật bill');
+            }
+
+            document.getElementById('updateBtn').addEventListener('click', updateBill);
+
+            // Tải ảnh
+            document.getElementById('downloadBtn').addEventListener('click', function() {
+                const billEl = document.getElementById('bill');
+                html2canvas(billEl, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = 'bill_mb_zalopay.png';
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    showToast('📥 Đã tải ảnh xuống');
+                }).catch(err => {
+                    showToast('❌ Lỗi tạo ảnh: ' + err.message);
+                });
+            });
+
+            // Khởi tạo
+            updateBill();
+            console.log('📷 Fake bill MB - ZaloPay sẵn sàng');
+        })();
+    </script>
+</body>
+  </html>
